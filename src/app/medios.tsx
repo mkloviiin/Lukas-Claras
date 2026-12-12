@@ -2,10 +2,11 @@
  * Tarjetas y medios de pago: agregar, renombrar, ocultar o borrar.
  * Cada uno guarda "alias": cómo aparece la tarjeta en Wallet, para reconocerla en el atajo.
  */
+import type { ErrorBoundaryProps } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, Switch, View } from 'react-native';
 
-import { Boton, Campo, estilos, Fila, Icono, Pantalla, Separador, Tarjeta, Texto } from '@/components/ui';
+import { Boton, Campo, estilos, Fila, Icono, Pantalla, PantallaError, Separador, Tarjeta, Texto } from '@/components/ui';
 import { eliminarMedio, guardarMedio, listarMedios, type Medio } from '@/lib/db';
 import { useConsulta } from '@/lib/eventos';
 import { useTema } from '@/lib/tema';
@@ -125,4 +126,8 @@ function Editor({ inicial, onListo }: { inicial: Partial<Medio>; onListo: () => 
       {inicial.id ? <Boton titulo="Borrar" tipo="peligro" onPress={borrar} /> : null}
     </Tarjeta>
   );
+}
+
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  return <PantallaError {...props} />;
 }

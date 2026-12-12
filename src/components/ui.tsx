@@ -263,6 +263,27 @@ export function Vacio({ texto }: { texto: string }) {
   );
 }
 
+/**
+ * Lo que se ve cuando una pantalla falla (se exporta como `ErrorBoundary` en las rutas):
+ * en vez de cerrarse la app, muestra el error para poder reportarlo y deja reintentar.
+ */
+export function PantallaError({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  const c = useTema();
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: c.fondo }} contentContainerStyle={{ padding: 24, paddingTop: 80, gap: 14 }}>
+      <Text style={{ fontSize: 40 }}>😵</Text>
+      <Text style={{ color: c.texto, fontSize: 20, fontWeight: '700' }}>Algo falló en esta pantalla</Text>
+      <Text style={{ color: c.secundario, fontSize: 15 }}>
+        Tus datos están bien. Saca un pantallazo de este mensaje para poder arreglarlo:
+      </Text>
+      <Text selectable style={{ color: c.peligro, fontSize: 13, fontFamily: 'Menlo' }}>
+        {error?.message ?? String(error)}
+      </Text>
+      <Boton titulo="Reintentar" onPress={() => void retry()} />
+    </ScrollView>
+  );
+}
+
 /** Botón "+" redondo para el encabezado de las pestañas. */
 export function BotonMas({ onPress }: { onPress: () => void }) {
   const c = useTema();

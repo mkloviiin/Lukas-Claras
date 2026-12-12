@@ -14,7 +14,7 @@
  */
 import * as SQLite from 'expo-sqlite';
 
-import { aISO, normalizarComercio } from './formato';
+import { aISO, moverMes, normalizarComercio } from './formato';
 import { notificarCambio } from './eventos';
 
 export const db = SQLite.openDatabaseSync('lukasclaras.db');
@@ -427,6 +427,100 @@ export async function resumenDelMes(mes: string): Promise<ResumenMes> {
   const bruto = t?.bruto ?? 0;
   const dividido = t?.dividido ?? 0;
   return { bruto, dividido, neto: bruto - dividido, ingresos: i?.total ?? 0, cantidad: t?.cantidad ?? 0, porCategoria };
+}
+
+// ---------- Estadísticas (rango de meses) ----------
+
+/** Gastos del rango con su monto neto (lo que pagaste menos lo que te deben otros). */
+const GASTOS_RANGO = `WITH g AS (
+  SELECT x.*, x.monto - IFNULL((SELECT SUM(d.monto) FROM divisiones d WHERE d.gasto_id = x.id), 0) AS neto
+  FROM gastos x WHERE substr(x.fecha, 1, 7) BETWEEN ? AND ?
+)`;
+
+export type MesTotales = { mes: string; gastos: number; ingresos: number };
+
+/** Gastos netos e ingresos de cada mes entre `desde` y `hasta` ("2026-01".."2026-12"), con ceros donde no hay nada. */
+export async function totalesPorMes(desde: string, hasta: string): Promise<MesTotales[]> {
+  const gastos = await db.getAllAsync<{ mes: string; total: number }>(
+    `${GASTOS_RANGO} SELECT substr(fecha, 1, 7) AS mes, SUM(neto) AS total FROM g GROUP BY mes`,
+    desde,
+    hasta,
+  );
+  const ingresos = await db.getAllAsync<{ mes: string; total: number }>(
+    `SELECT substr(fecha, 1, 7) AS mes, SUM(monto) AS total FROM ingresos
+     WHERE substr(fecha, 1, 7) BETWEEN ? AND ? GROUP BY mes`,
+    desde,
+    hasta,
+  );
+  const meses: string[] = [];
+  for (let m = desde; m <= hasta; m = moverMes(m, 1)) meses.push(m);
+  return meses.map((mes) => ({
+    mes,
+    gastos: gastos.find((x) => x.mes === mes)?.total ?? 0,
+    ingresos: ingresos.find((x) => x.mes === mes)?.total ?? 0,
+  }));
+}
+
+export type Estadisticas = {
+  porMes: MesTotales[];
+  /** Gasto neto por día del mes (útil cuando el período es un solo mes). */
+  porDia: { dia: number; total: number }[];
+  porCategoria: { id: number | null; nombre: string; emoji: string; total: number }[];
+  porComercio: { nombre: string; total: number; veces: number }[];
+  porMedio: { nombre: string; total: number }[];
+  bruto: number;
+  dividido: number;
+  neto: number;
+  ingresos: number;
+  cantidad: number;
+  /** Lo que se fue en cuentas mensuales y suscripciones registradas como tales. */
+  enCuentas: number;
+};
+
+export async function estadisticas(desde: string, hasta: string): Promise<Estadisticas> {
+  const rango = [desde, hasta] as const;
+  const porMes = await totalesPorMes(desde, hasta);
+  const t = await db.getFirstAsync<{ bruto: number; neto: number; cantidad: number; cuentas: number }>(
+    `${GASTOS_RANGO} SELECT IFNULL(SUM(monto), 0) AS bruto, IFNULL(SUM(neto), 0) AS neto, COUNT(*) AS cantidad,
+       IFNULL(SUM(CASE WHEN recurrente_id IS NOT NULL THEN neto END), 0) AS cuentas FROM g`,
+    ...rango,
+  );
+  const porDia = await db.getAllAsync<Estadisticas['porDia'][number]>(
+    `${GASTOS_RANGO} SELECT CAST(substr(fecha, 9, 2) AS INTEGER) AS dia, SUM(neto) AS total FROM g GROUP BY dia ORDER BY dia`,
+    ...rango,
+  );
+  const porCategoria = await db.getAllAsync<Estadisticas['porCategoria'][number]>(
+    `${GASTOS_RANGO} SELECT c.id, IFNULL(c.nombre, 'Sin categoría') AS nombre, IFNULL(c.emoji, '❔') AS emoji, SUM(g.neto) AS total
+     FROM g LEFT JOIN categorias c ON c.id = g.categoria_id
+     GROUP BY c.id HAVING total > 0 ORDER BY total DESC, nombre`,
+    ...rango,
+  );
+  const porComercio = await db.getAllAsync<Estadisticas['porComercio'][number]>(
+    `${GASTOS_RANGO} SELECT MAX(TRIM(comercio)) AS nombre, SUM(neto) AS total, COUNT(*) AS veces
+     FROM g WHERE comercio IS NOT NULL AND TRIM(comercio) <> ''
+     GROUP BY LOWER(TRIM(comercio)) HAVING total > 0 ORDER BY total DESC, nombre LIMIT 5`,
+    ...rango,
+  );
+  const porMedio = await db.getAllAsync<Estadisticas['porMedio'][number]>(
+    `${GASTOS_RANGO} SELECT IFNULL(NULLIF(TRIM(medio), ''), 'Sin indicar') AS nombre, SUM(neto) AS total
+     FROM g GROUP BY nombre HAVING total > 0 ORDER BY total DESC, nombre`,
+    ...rango,
+  );
+  const bruto = t?.bruto ?? 0;
+  const neto = t?.neto ?? 0;
+  return {
+    porMes,
+    porDia,
+    porCategoria,
+    porComercio,
+    porMedio,
+    bruto,
+    neto,
+    dividido: bruto - neto,
+    ingresos: porMes.reduce((s, m) => s + m.ingresos, 0),
+    cantidad: t?.cantidad ?? 0,
+    enCuentas: t?.cuentas ?? 0,
+  };
 }
 
 // ---------- Deudas (lo que te deben) ----------

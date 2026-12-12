@@ -14,6 +14,7 @@ App para iPhone que **registra automáticamente cada pago con Apple Pay** y te d
 - **Cuentas mensuales:** suscripciones (Netflix, iCloud, IA…) y cuentas básicas (luz, agua, internet), fijas o variables, mensuales o anuales. Muestra cuáles pagaste y cuánto falta, **avisa el día que vencen** y el pago se registra con un toque. En las cuentas variables, el monto estimado es el del último pago.
 - **Tarjetas y medios de pago editables:** se pueden agregar, renombrar u ocultar. Cada tarjeta recuerda cómo se llama en Wallet; si pagas con una tarjeta nueva, se agrega sola.
 - **Resumen mensual:** gasto real, ingresos, balance y gráfico por categoría.
+- **Estadísticas por mes, trimestre, semestre o año:** ingresos contra gastos mes a mes, gasto por día, comparación con el período anterior, promedios, en qué categorías, en qué comercios y con qué tarjeta se va la plata. Los gráficos están hechos con Views y usan una paleta validada para daltonismo, en modo claro y oscuro.
 - **Respaldo:** exporta e importa todos los datos en JSON, y los gastos a CSV para Excel.
 - **Privacidad:** todo se guarda en SQLite dentro del teléfono. Sin servidor, sin cuentas y sin claves del banco.
 - Modo claro y oscuro.
@@ -26,12 +27,14 @@ App para iPhone que **registra automáticamente cada pago con Apple Pay** y te d
 | Navegación | Expo Router, con pestañas nativas de iOS |
 | Datos | `expo-sqlite`, con migraciones versionadas (`PRAGMA user_version`) |
 | Notificaciones | `expo-notifications` (locales, sin push) |
+| Pruebas | Jest + `jest-expo` + `expo-router/testing-library`; las consultas SQL se prueban contra SQLite real (`node:sqlite`) |
 | Build | GitHub Actions en macOS: genera un `.ipa` sin firmar |
 | Instalación | AltStore / SideStore con Apple ID gratuito (sin App Store) |
 
 ## Estructura
 
 ```
+__tests__/                  # Pruebas de pantallas, períodos y consultas SQL
 src/
 ├── app/                    # Pantallas (Expo Router: cada archivo es una ruta)
 │   ├── (tabs)/             # Resumen · Gastos · Me deben · Ingresos · Ajustes
@@ -39,16 +42,20 @@ src/
 │   ├── ingreso/[id].tsx    # Crear / editar ingreso
 │   ├── cuentas.tsx         # Cuentas mensuales del mes: pagadas / por pagar
 │   ├── cuenta/[id].tsx     # Crear / editar cuenta mensual
+│   ├── estadisticas.tsx    # Gráficos por mes, trimestre, semestre o año
 │   ├── wallet.tsx          # Entrada del atajo: lukasclaras://wallet?d=...
 │   ├── atajo.tsx           # Instrucciones para configurar el atajo
 │   ├── medios.tsx          # Tarjetas y medios de pago
 │   └── categorias.tsx
-├── components/ui.tsx       # Componentes visuales reutilizables
+├── components/
+│   ├── ui.tsx              # Componentes visuales reutilizables
+│   └── graficos.tsx        # Columnas, barras y leyendas (sin librerías nativas)
 └── lib/
     ├── db.ts               # Esquema, migraciones y consultas SQL
     ├── cuentas.ts          # Vencimientos, estimados y avisos de cuentas mensuales
     ├── eventos.ts          # Refresco reactivo de pantallas al cambiar datos
     ├── formato.ts          # Pesos chilenos, fechas, lectura de montos de Wallet
+    ├── periodos.ts         # Mes / trimestre / semestre / año para las estadísticas
     ├── recordatorios.ts    # Recordatorio mensual de sueldo
     └── respaldo.ts         # Exportar / importar
 ```
@@ -74,6 +81,7 @@ npm install
 npx expo start        # escanea el QR con la cámara del iPhone
 npm run lint
 npm run typecheck
+npm test
 ```
 
 ## Instalación en el iPhone sin App Store

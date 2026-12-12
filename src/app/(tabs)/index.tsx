@@ -2,11 +2,12 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { Columnas } from '@/components/graficos';
 import { BotonMas, estilos, Pantalla, SelectorMes, Tarjeta, Texto } from '@/components/ui';
 import { estadoCuenta, resumenCuentas } from '@/lib/cuentas';
-import { gastosSinCategoria, resumenDelMes, totalPorCobrar } from '@/lib/db';
+import { gastosSinCategoria, resumenDelMes, totalesPorMes, totalPorCobrar } from '@/lib/db';
 import { useConsulta } from '@/lib/eventos';
-import { claveMes, clp, fechaCorta, aISO } from '@/lib/formato';
+import { aISO, claveMes, clp, fechaCorta, MESES, moverMes } from '@/lib/formato';
 import { leerConfigSueldo, proximasFechasPago } from '@/lib/recordatorios';
 import { useTema } from '@/lib/tema';
 
@@ -19,6 +20,7 @@ export default function Resumen() {
   const sueldo = useConsulta(leerConfigSueldo);
   const proximoSueldo = sueldo?.activo ? proximasFechasPago(sueldo, 1)[0] : undefined;
   const cuentas = useConsulta(() => resumenCuentas(mes), mes);
+  const seisMeses = useConsulta(() => totalesPorMes(moverMes(mes, -5), mes), mes);
 
   const balance = (r?.ingresos ?? 0) - (r?.neto ?? 0);
   const maximo = Math.max(1, ...(r?.porCategoria.map((x) => x.total) ?? [1]));
@@ -100,6 +102,28 @@ export default function Resumen() {
             )}
           </View>
           <Texto style={{ color: c.secundario, fontSize: 22 }}>›</Texto>
+        </Tarjeta>
+      </Pressable>
+
+      <Pressable onPress={() => router.push('/estadisticas')} accessibilityLabel="Ver estadísticas">
+        <Tarjeta style={{ gap: 10 }}>
+          <View style={estilos.filaEntre}>
+            <Texto style={{ fontWeight: '600' }}>📊 Estadísticas</Texto>
+            <Texto tipo="secundario">Mes, 3, 6 meses o año ›</Texto>
+          </View>
+          {seisMeses ? (
+            <Columnas
+              sinEje
+              alto={56}
+              colores={[c.serieGastos]}
+              grupos={seisMeses.map((m) => ({
+                clave: m.mes,
+                etiqueta: MESES[Number(m.mes.slice(5)) - 1].slice(0, 3),
+                valores: [m.gastos],
+              }))}
+            />
+          ) : null}
+          <Texto tipo="chico">Tus gastos de los últimos 6 meses</Texto>
         </Tarjeta>
       </Pressable>
 

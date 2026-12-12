@@ -3,11 +3,11 @@
  * Cuando viene desde el atajo de Wallet el gasto ya está guardado y aquí solo se completa.
  */
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams, type ErrorBoundaryProps } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, TextInput, View } from 'react-native';
 
-import { Boton, Campo, CampoMonto, Chip, estilos, Pantalla, Seccion, Tarjeta, Texto } from '@/components/ui';
+import { Boton, Campo, CampoMonto, Chip, estilos, Pantalla, PantallaError, Seccion, Tarjeta, Texto } from '@/components/ui';
 import { montoEstimado } from '@/lib/cuentas';
 import {
   crearMedio,
@@ -333,4 +333,8 @@ function FormGasto({
 function repartir(divisiones: Division[], monto: number): Division[] {
   const parte = Math.round(monto / (divisiones.length + 1));
   return divisiones.map((d) => ({ ...d, monto: parte }));
+}
+
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  return <PantallaError {...props} />;
 }

@@ -1,9 +1,10 @@
 import * as Notifications from 'expo-notifications';
-import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { Text, useColorScheme, View } from 'react-native';
 
+import { PantallaError } from '@/components/ui';
 import { reprogramarCuentas } from '@/lib/cuentas';
 import { iniciarDb } from '@/lib/db';
 import { useVersionDatos } from '@/lib/eventos';
@@ -13,6 +14,11 @@ import { useTema } from '@/lib/tema';
 // Si la app se abre directo en un formulario (desde el atajo o una notificación),
 // dejar las pestañas detrás para que al cerrar se vuelva a ellas.
 export const unstable_settings = { anchor: '(tabs)' };
+
+/** Si algo falla al dibujar una pantalla, mostrar el error en vez de cerrar la app. */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  return <PantallaError {...props} />;
+}
 
 SplashScreen.preventAutoHideAsync();
 
@@ -94,6 +100,7 @@ export default function RootLayout() {
         <Stack.Screen name="ingreso/[id]" options={{ presentation: 'modal', title: 'Ingreso' }} />
         <Stack.Screen name="cuenta/[id]" options={{ presentation: 'modal', title: 'Cuenta mensual' }} />
         <Stack.Screen name="cuentas" options={{ title: 'Cuentas mensuales' }} />
+        <Stack.Screen name="estadisticas" options={{ title: 'Estadísticas' }} />
         <Stack.Screen name="wallet" options={{ headerShown: false }} />
         <Stack.Screen name="categorias" options={{ title: 'Categorías' }} />
         <Stack.Screen name="medios" options={{ title: 'Tarjetas y medios de pago' }} />

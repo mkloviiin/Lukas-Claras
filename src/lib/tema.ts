@@ -13,6 +13,9 @@ const claro = {
   exito: '#12A150',
   aviso: '#D97706',
   avisoSuave: '#FEF3C7',
+  // Series de los gráficos (paleta validada para daltonismo sobre la tarjeta clara y la oscura).
+  serieIngresos: '#00B894',
+  serieGastos: '#F47230',
 };
 
 const oscuro: typeof claro = {
@@ -28,6 +31,8 @@ const oscuro: typeof claro = {
   exito: '#3DD68C',
   aviso: '#F5B83D',
   avisoSuave: '#3A2E10',
+  serieIngresos: '#00A888',
+  serieGastos: '#E76624',
 };
 
 export type Colores = typeof claro;

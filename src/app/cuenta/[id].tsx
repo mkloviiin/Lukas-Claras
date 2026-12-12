@@ -1,11 +1,11 @@
 /**
  * Crear (id = "nueva") o editar una cuenta mensual: suscripción o cuenta básica.
  */
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams, type ErrorBoundaryProps } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, Switch, View } from 'react-native';
 
-import { Boton, Campo, CampoMonto, Chip, estilos, Pantalla, Seccion, Tarjeta, Texto } from '@/components/ui';
+import { Boton, Campo, CampoMonto, Chip, estilos, Pantalla, PantallaError, Seccion, Tarjeta, Texto } from '@/components/ui';
 import { MESES_CORTOS, PLANTILLAS } from '@/lib/cuentas';
 import {
   eliminarRecurrente,
@@ -222,4 +222,8 @@ function FormCuenta({ datos }: { datos: Datos }) {
       {r ? <Boton titulo="Borrar cuenta" tipo="peligro" onPress={borrar} /> : null}
     </Pantalla>
   );
+}
+
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  return <PantallaError {...props} />;
 }

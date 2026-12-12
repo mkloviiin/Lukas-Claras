@@ -2,11 +2,11 @@
  * Cuentas mensuales: suscripciones (Netflix, iCloud, IA...) y cuentas básicas (luz, agua, internet).
  * Muestra cuáles ya pagaste este mes, cuáles faltan y cuánto suman.
  */
-import { router, Stack } from 'expo-router';
+import { router, type ErrorBoundaryProps } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { BotonMas, Chip, estilos, Icono, Pantalla, SelectorMes, Separador, Tarjeta, Texto } from '@/components/ui';
+import { Boton, Chip, estilos, Icono, Pantalla, PantallaError, SelectorMes, Separador, Tarjeta, Texto } from '@/components/ui';
 import { correspondeAlMes, costoMensual, estadoCuenta, MESES_CORTOS, montoEstimado } from '@/lib/cuentas';
 import { recurrentesDelMes, type RecurrenteMes } from '@/lib/db';
 import { useConsulta } from '@/lib/eventos';
@@ -74,6 +74,8 @@ export default function Cuentas() {
   const pagadas = delMes.filter((r) => r.pago_id);
   const pagado = pagadas.reduce((s, r) => s + (r.pago_monto ?? 0), 0);
   const falta = pendientes.reduce((s, r) => s + montoEstimado(r), 0);
+  // Ojo: el "+" va dentro de la pantalla y no en el encabezado (headerRight), que cerraba la app en iOS 27.
+  const nueva = () => router.push({ pathname: '/cuenta/[id]', params: { id: 'nueva' } });
 
   const lista = (items: RecurrenteMes[]) => (
     <Tarjeta style={{ paddingVertical: 6 }}>
@@ -87,90 +89,88 @@ export default function Cuentas() {
   );
 
   return (
-    <>
-      <Stack.Screen
-        options={{
-          headerRight: () => <BotonMas onPress={() => router.push({ pathname: '/cuenta/[id]', params: { id: 'nueva' } })} />,
-        }}
-      />
-      <Pantalla>
-        <SelectorMes mes={mes} onCambio={setMes} />
+    <Pantalla>
+      <SelectorMes mes={mes} onCambio={setMes} />
 
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Tarjeta style={{ flex: 1 }}>
-            <Texto tipo="secundario">Pagado</Texto>
-            <Texto tipo="grande" style={{ color: c.exito }}>
-              {clp(pagado)}
-            </Texto>
-            <Texto tipo="chico">
-              {pagadas.length} de {delMes.length} cuentas
-            </Texto>
-          </Tarjeta>
-          <Tarjeta style={{ flex: 1 }}>
-            <Texto tipo="secundario">Falta</Texto>
-            <Texto tipo="grande" style={{ color: falta > 0 ? c.texto : c.exito }}>
-              {falta > 0 ? `~${clp(falta)}` : '¡Nada! 🎉'}
-            </Texto>
-            <Texto tipo="chico">{pendientes.length} pendientes</Texto>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <Tarjeta style={{ flex: 1 }}>
+          <Texto tipo="secundario">Pagado</Texto>
+          <Texto tipo="grande" style={{ color: c.exito }}>
+            {clp(pagado)}
+          </Texto>
+          <Texto tipo="chico">
+            {pagadas.length} de {delMes.length} cuentas
+          </Texto>
+        </Tarjeta>
+        <Tarjeta style={{ flex: 1 }}>
+          <Texto tipo="secundario">Falta</Texto>
+          <Texto tipo="grande" style={{ color: falta > 0 ? c.texto : c.exito }}>
+            {falta > 0 ? `~${clp(falta)}` : '¡Nada! 🎉'}
+          </Texto>
+          <Texto tipo="chico">{pendientes.length} pendientes</Texto>
+        </Tarjeta>
+      </View>
+
+      {todas && todas.length === 0 ? (
+        <Tarjeta style={{ alignItems: 'center', gap: 12, paddingVertical: 24 }}>
+          <Texto style={{ fontSize: 40 }}>🧾</Texto>
+          <Texto style={{ fontWeight: '600', textAlign: 'center' }}>Agrega tus cuentas y suscripciones</Texto>
+          <Texto tipo="secundario" style={{ textAlign: 'center' }}>
+            Luz, agua, internet, Netflix, iCloud, IA… Te aviso cuando venzan y ves cuánto se te va al mes.
+          </Texto>
+          <Chip texto="+ Agregar la primera" onPress={nueva} />
+        </Tarjeta>
+      ) : null}
+
+      {pendientes.length > 0 ? (
+        <View style={{ gap: 8 }}>
+          <Texto tipo="subtitulo">Por pagar</Texto>
+          {lista(pendientes)}
+        </View>
+      ) : null}
+
+      {pagadas.length > 0 ? (
+        <View style={{ gap: 8 }}>
+          <Texto tipo="subtitulo">Pagadas</Texto>
+          {lista(pagadas)}
+        </View>
+      ) : null}
+
+      {otras.length > 0 ? (
+        <View style={{ gap: 8 }}>
+          <Texto tipo="subtitulo">No tocan este mes</Texto>
+          <Tarjeta style={{ paddingVertical: 6 }}>
+            {otras.map((r, i) => (
+              <View key={r.id}>
+                {i > 0 ? <Separador /> : null}
+                <Pressable
+                  style={estilos.fila}
+                  onPress={() => router.push({ pathname: '/cuenta/[id]', params: { id: String(r.id) } })}>
+                  <Icono emoji={r.emoji} color={r.cat_color} />
+                  <View style={{ flex: 1 }}>
+                    <Texto numberOfLines={1}>{r.nombre}</Texto>
+                    <Texto tipo="chico">
+                      {!r.activo ? 'Pausada' : r.mes ? `Anual · se cobra en ${MESES_CORTOS[r.mes - 1]}` : ''}
+                    </Texto>
+                  </View>
+                  <Texto tipo="secundario">{clp(montoEstimado(r))}</Texto>
+                </Pressable>
+              </View>
+            ))}
           </Tarjeta>
         </View>
+      ) : null}
 
-        {todas && todas.length === 0 ? (
-          <Tarjeta style={{ alignItems: 'center', gap: 12, paddingVertical: 24 }}>
-            <Texto style={{ fontSize: 40 }}>🧾</Texto>
-            <Texto style={{ fontWeight: '600', textAlign: 'center' }}>Agrega tus cuentas y suscripciones</Texto>
-            <Texto tipo="secundario" style={{ textAlign: 'center' }}>
-              Luz, agua, internet, Netflix, iCloud, IA… Te aviso cuando venzan y ves cuánto se te va al mes.
-            </Texto>
-            <Chip texto="+ Agregar la primera" onPress={() => router.push({ pathname: '/cuenta/[id]', params: { id: 'nueva' } })} />
-          </Tarjeta>
-        ) : null}
-
-        {pendientes.length > 0 ? (
-          <View style={{ gap: 8 }}>
-            <Texto tipo="subtitulo">Por pagar</Texto>
-            {lista(pendientes)}
-          </View>
-        ) : null}
-
-        {pagadas.length > 0 ? (
-          <View style={{ gap: 8 }}>
-            <Texto tipo="subtitulo">Pagadas</Texto>
-            {lista(pagadas)}
-          </View>
-        ) : null}
-
-        {otras.length > 0 ? (
-          <View style={{ gap: 8 }}>
-            <Texto tipo="subtitulo">No tocan este mes</Texto>
-            <Tarjeta style={{ paddingVertical: 6 }}>
-              {otras.map((r, i) => (
-                <View key={r.id}>
-                  {i > 0 ? <Separador /> : null}
-                  <Pressable
-                    style={estilos.fila}
-                    onPress={() => router.push({ pathname: '/cuenta/[id]', params: { id: String(r.id) } })}>
-                    <Icono emoji={r.emoji} color={r.cat_color} />
-                    <View style={{ flex: 1 }}>
-                      <Texto numberOfLines={1}>{r.nombre}</Texto>
-                      <Texto tipo="chico">
-                        {!r.activo ? 'Pausada' : r.mes ? `Anual · se cobra en ${MESES_CORTOS[r.mes - 1]}` : ''}
-                      </Texto>
-                    </View>
-                    <Texto tipo="secundario">{clp(montoEstimado(r))}</Texto>
-                  </Pressable>
-                </View>
-              ))}
-            </Tarjeta>
-          </View>
-        ) : null}
-
-        {todas && todas.length > 0 ? (
-          <Texto tipo="chico" style={{ textAlign: 'center' }}>
-            En total tus cuentas suman ~{clp(costoMensual(todas))} al mes. Toca una cuenta para editarla.
-          </Texto>
-        ) : null}
-      </Pantalla>
-    </>
+      {todas && todas.length > 0 ? (
+        <Texto tipo="chico" style={{ textAlign: 'center' }}>
+          En total tus cuentas suman ~{clp(costoMensual(todas))} al mes. Toca una cuenta para editarla.
+        </Texto>
+      ) : null}
+      {todas && todas.length > 0 ? <Boton titulo="+ Agregar cuenta o suscripción" tipo="secundario" onPress={nueva} /> : null}
+    </Pantalla>
   );
+}
+
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  return <PantallaError {...props} />;
 }
