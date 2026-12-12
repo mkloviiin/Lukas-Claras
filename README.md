@@ -1,12 +1,10 @@
-# 💵 Lukas Claras
+# Lukas Claras
 
 > *Lukas claras, amistades largas.* 🇨🇱
 
 App para iPhone que **registra automáticamente cada pago con Apple Pay** y te deja categorizarlo con un toque. También lleva tus ingresos y lo que te deben tus amigos cuando divides una cuenta.
 
-La hice porque las apps que hacen esto cobran suscripción, y las de registro manual no me sirven porque se me olvida anotar 😅.
-
-## ✨ Funcionalidades
+## Funcionalidades
 
 - **Registro automático con Wallet:** una automatización de Atajos de iOS abre la app cada vez que pagas con Apple Pay, con el monto, el comercio y la tarjeta. El gasto se guarda de inmediato.
 - **Categorización rápida:** se elige la categoría con un toque. La app **recuerda la categoría de cada comercio** y la sugiere la próxima vez.
@@ -18,7 +16,7 @@ La hice porque las apps que hacen esto cobran suscripción, y las de registro ma
 - **Privacidad:** todo se guarda en SQLite dentro del teléfono. Sin servidor, sin cuentas y sin claves del banco.
 - Modo claro y oscuro.
 
-## 🧱 Stack
+## Stack
 
 | | |
 |---|---|
@@ -29,7 +27,7 @@ La hice porque las apps que hacen esto cobran suscripción, y las de registro ma
 | Build | GitHub Actions en macOS: genera un `.ipa` sin firmar |
 | Instalación | AltStore / SideStore con Apple ID gratuito (sin App Store) |
 
-## 🗂️ Estructura
+## Estructura
 
 ```
 src/
@@ -49,7 +47,7 @@ src/
     └── respaldo.ts         # Exportar / importar
 ```
 
-## ⚙️ ¿Cómo funciona la captura automática?
+## ¿Cómo funciona la captura automática?
 
 iOS **no permite** que una app lea las notificaciones de otras apps, como las del banco. Lo que sí permite es una automatización de **Atajos** que se dispara con cada **transacción de Wallet** (iOS 17 o superior):
 
@@ -59,7 +57,7 @@ Transacción (Wallet) → Texto [Importe ⏎ Comercio ⏎ Tarjeta] → Codificar
 
 La app lee el monto en cualquier formato (`$5.990`, `CLP 5.990`, `5,990.00`), guarda el gasto, evita duplicados si el atajo se ejecuta dos veces y abre el formulario para categorizarlo. Las instrucciones paso a paso están dentro de la app, en **Ajustes → Configurar atajo de Wallet**.
 
-## 🚀 Desarrollo
+## Desarrollo
 
 Requisitos: Node.js LTS y la app **Expo Go** en el iPhone. No se necesita Mac.
 
@@ -70,7 +68,7 @@ npm run lint
 npm run typecheck
 ```
 
-## 📲 Instalación en el iPhone sin App Store
+## Instalación en el iPhone sin App Store
 
 1. Ejecuta el workflow **Compilar IPA (iOS)**: pestaña *Actions → Run workflow*, o crea un tag `v*` para que se publique en *Releases*.
 2. Descarga `LukasClaras.ipa` en el iPhone.
