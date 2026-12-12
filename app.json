@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "Lucas Claras",
-    "slug": "lucas-claras",
+    "name": "Lukas Claras",
+    "slug": "lukas-claras",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "lucasclaras",
+    "scheme": "lukasclaras",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/images/icon.png",
-      "bundleIdentifier": "cl.lucasclaras.app",
+      "bundleIdentifier": "cl.lukasclaras.app",
       "supportsTablet": false,
       "infoPlist": {
         "CFBundleDevelopmentRegion": "es",
@@ -22,7 +22,7 @@
         "foregroundImage": "./assets/images/splash-icon.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "cl.lucasclaras.app"
+      "package": "cl.lukasclaras.app"
     },
     "web": {
       "favicon": "./assets/images/favicon.png",

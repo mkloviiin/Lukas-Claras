@@ -21,7 +21,7 @@ async function compartir(nombre: string, contenido: string, mimeType: string, UT
 export async function exportarRespaldo() {
   const datos = await exportarTodo();
   const hoy = new Date().toISOString().slice(0, 10);
-  await compartir(`lucas-claras-respaldo-${hoy}.json`, JSON.stringify(datos, null, 1), 'application/json', 'public.json');
+  await compartir(`lukas-claras-respaldo-${hoy}.json`, JSON.stringify(datos, null, 1), 'application/json', 'public.json');
 }
 
 /** CSV separado por ";" para que Excel en español lo abra bien. */
@@ -43,7 +43,7 @@ export async function exportarCsv() {
     ]),
   ];
   const csv = '﻿' + filas.map((f) => f.map(celda).join(';')).join('\n');
-  await compartir(`lucas-claras-${claveMes()}.csv`, csv, 'text/csv', 'public.comma-separated-values-text');
+  await compartir(`lukas-claras-${claveMes()}.csv`, csv, 'text/csv', 'public.comma-separated-values-text');
 }
 
 /** Devuelve false si el usuario canceló la selección del archivo. */

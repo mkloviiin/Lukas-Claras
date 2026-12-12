@@ -15,7 +15,7 @@ import * as SQLite from 'expo-sqlite';
 import { aISO, normalizarComercio } from './formato';
 import { notificarCambio } from './eventos';
 
-export const db = SQLite.openDatabaseSync('lucasclaras.db');
+export const db = SQLite.openDatabaseSync('lukasclaras.db');
 
 // ---------- Tipos ----------
 
@@ -430,13 +430,13 @@ const TABLAS = ['categorias', 'personas', 'gastos', 'divisiones', 'ingresos', 'c
 export async function exportarTodo() {
   const tablas: Record<string, unknown[]> = {};
   for (const t of TABLAS) tablas[t] = await db.getAllAsync(`SELECT * FROM ${t}`);
-  return { app: 'lucas-claras', version: MIGRACIONES.length, exportado: aISO(new Date()), tablas };
+  return { app: 'lukas-claras', version: MIGRACIONES.length, exportado: aISO(new Date()), tablas };
 }
 
 /** Reemplaza TODOS los datos por los del respaldo. */
 export async function importarTodo(respaldo: unknown) {
   const r = respaldo as { app?: string; tablas?: Record<string, Record<string, unknown>[]> };
-  if (r?.app !== 'lucas-claras' || !r.tablas) throw new Error('El archivo no es un respaldo de Lucas Claras.');
+  if (r?.app !== 'lukas-claras' || !r.tablas) throw new Error('El archivo no es un respaldo de Lukas Claras.');
   await db.withTransactionAsync(async () => {
     for (const t of [...TABLAS].reverse()) await db.runAsync(`DELETE FROM ${t}`);
     for (const t of TABLAS) {

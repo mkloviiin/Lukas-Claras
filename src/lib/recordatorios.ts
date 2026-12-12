@@ -66,7 +66,7 @@ export async function reprogramarSueldo(): Promise<void> {
     await Notifications.scheduleNotificationAsync({
       content: {
         title: '💰 ¿Te llegó el sueldo?',
-        body: 'Toca aquí para registrarlo en Lucas Claras.',
+        body: 'Toca aquí para registrarlo en Lukas Claras.',
         data: { tipo: 'sueldo', url: '/ingreso/nuevo?tipo=sueldo' },
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fecha },
