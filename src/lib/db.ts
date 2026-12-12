@@ -8,6 +8,7 @@
  *  - divisiones          cuánto te debe una persona por un gasto, y si ya te pagó
  *  - ingresos            trabajos, sueldo, otros
  *  - comercio_categoria  recuerda la categoría que usaste para cada comercio
+ *  - recurrentes         cuentas mensuales: suscripciones, luz, agua, internet...
  *  - config              ajustes clave/valor (sueldo, etc.)
  */
 import * as SQLite from 'expo-sqlite';
@@ -31,6 +32,8 @@ export type Gasto = {
   medio: string | null;
   origen: 'wallet' | 'manual';
   creado: string;
+  /** Cuenta mensual que este gasto paga (luz, Netflix...), si corresponde. */
+  recurrente_id: number | null;
 };
 
 /** Gasto con su categoría y lo que otros te deben por él. */
@@ -133,6 +136,26 @@ const MIGRACIONES: string[] = [
     ('Regalos', '🎁', '#D946EF', 11),
     ('Otros', '📦', '#64748B', 12);
   `,
+  // v2: cuentas mensuales (suscripciones, luz, agua, internet...) y su vínculo con los gastos.
+  `
+  CREATE TABLE recurrentes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL,
+    emoji TEXT NOT NULL DEFAULT '🧾',
+    categoria_id INTEGER REFERENCES categorias(id) ON DELETE SET NULL,
+    tipo TEXT NOT NULL DEFAULT 'fijo',
+    monto INTEGER,
+    dia INTEGER NOT NULL DEFAULT 1,
+    frecuencia TEXT NOT NULL DEFAULT 'mensual',
+    mes INTEGER,
+    medio TEXT,
+    recordar INTEGER NOT NULL DEFAULT 1,
+    activo INTEGER NOT NULL DEFAULT 1,
+    creado TEXT NOT NULL
+  );
+  ALTER TABLE gastos ADD COLUMN recurrente_id INTEGER REFERENCES recurrentes(id) ON DELETE SET NULL;
+  CREATE INDEX idx_gastos_recurrente ON gastos(recurrente_id);
+  `,
 ];
 
 export async function iniciarDb(): Promise<void> {
@@ -207,13 +230,14 @@ export async function guardarGasto(g: GastoEntrada, divisiones: Division[]): Pro
   await db.withTransactionAsync(async () => {
     if (id) {
       await db.runAsync(
-        'UPDATE gastos SET monto = ?, fecha = ?, comercio = ?, comentario = ?, categoria_id = ?, medio = ? WHERE id = ?',
-        g.monto, g.fecha, g.comercio, g.comentario, g.categoria_id, g.medio, id,
+        'UPDATE gastos SET monto = ?, fecha = ?, comercio = ?, comentario = ?, categoria_id = ?, medio = ?, recurrente_id = ? WHERE id = ?',
+        g.monto, g.fecha, g.comercio, g.comentario, g.categoria_id, g.medio, g.recurrente_id, id,
       );
     } else {
       const r = await db.runAsync(
-        'INSERT INTO gastos (monto, fecha, comercio, comentario, categoria_id, medio, origen, creado) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        g.monto, g.fecha, g.comercio, g.comentario, g.categoria_id, g.medio, g.origen ?? 'manual', aISO(new Date()),
+        `INSERT INTO gastos (monto, fecha, comercio, comentario, categoria_id, medio, origen, creado, recurrente_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        g.monto, g.fecha, g.comercio, g.comentario, g.categoria_id, g.medio, g.origen ?? 'manual', aISO(new Date()), g.recurrente_id,
       );
       id = r.lastInsertRowId;
     }
@@ -423,9 +447,96 @@ export async function guardarConfig(clave: string, valor: string | null) {
   notificarCambio();
 }
 
+// ---------- Cuentas mensuales (recurrentes) ----------
+
+export type Recurrente = {
+  id: number;
+  nombre: string;
+  emoji: string;
+  categoria_id: number | null;
+  /** fijo: siempre el mismo monto (Netflix). variable: cambia cada mes (luz). */
+  tipo: 'fijo' | 'variable';
+  /** Monto estimado. En las variables se usa el último pago si existe. */
+  monto: number | null;
+  /** Día del mes en que vence o se cobra. */
+  dia: number;
+  frecuencia: 'mensual' | 'anual';
+  /** Mes (1-12) en que se cobra, solo si es anual. */
+  mes: number | null;
+  medio: string | null;
+  recordar: number;
+  activo: number;
+  creado: string;
+};
+
+/** Estado de una cuenta en un mes: si ya se pagó y cuánto. */
+export type RecurrenteMes = Recurrente & {
+  cat_color: string | null;
+  pago_id: number | null;
+  pago_monto: number | null;
+  pago_fecha: string | null;
+  ultimo_monto: number | null;
+};
+
+export function listarRecurrentes(soloActivas = false) {
+  return db.getAllAsync<Recurrente>(
+    `SELECT * FROM recurrentes ${soloActivas ? 'WHERE activo = 1' : ''} ORDER BY activo DESC, dia, nombre`,
+  );
+}
+
+export function obtenerRecurrente(id: number) {
+  return db.getFirstAsync<Recurrente>('SELECT * FROM recurrentes WHERE id = ?', id);
+}
+
+/** Todas las cuentas con su estado para el mes "2026-12". */
+export function recurrentesDelMes(mes: string) {
+  return db.getAllAsync<RecurrenteMes>(
+    `SELECT r.*, c.color AS cat_color,
+       (SELECT g.id FROM gastos g WHERE g.recurrente_id = r.id AND substr(g.fecha, 1, 7) = ?1 ORDER BY g.fecha DESC LIMIT 1) AS pago_id,
+       (SELECT SUM(g.monto) FROM gastos g WHERE g.recurrente_id = r.id AND substr(g.fecha, 1, 7) = ?1) AS pago_monto,
+       (SELECT MAX(g.fecha) FROM gastos g WHERE g.recurrente_id = r.id AND substr(g.fecha, 1, 7) = ?1) AS pago_fecha,
+       (SELECT g.monto FROM gastos g WHERE g.recurrente_id = r.id ORDER BY g.fecha DESC LIMIT 1) AS ultimo_monto
+     FROM recurrentes r LEFT JOIN categorias c ON c.id = r.categoria_id
+     ORDER BY r.activo DESC, r.dia, r.nombre`,
+    mes,
+  );
+}
+
+export async function guardarRecurrente(r: Omit<Recurrente, 'id' | 'creado'> & { id?: number }) {
+  if (r.id) {
+    await db.runAsync(
+      `UPDATE recurrentes SET nombre = ?, emoji = ?, categoria_id = ?, tipo = ?, monto = ?, dia = ?, frecuencia = ?, mes = ?,
+         medio = ?, recordar = ?, activo = ? WHERE id = ?`,
+      r.nombre, r.emoji, r.categoria_id, r.tipo, r.monto, r.dia, r.frecuencia, r.mes, r.medio, r.recordar, r.activo, r.id,
+    );
+  } else {
+    await db.runAsync(
+      `INSERT INTO recurrentes (nombre, emoji, categoria_id, tipo, monto, dia, frecuencia, mes, medio, recordar, activo, creado)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      r.nombre, r.emoji, r.categoria_id, r.tipo, r.monto, r.dia, r.frecuencia, r.mes, r.medio, r.recordar, r.activo, aISO(new Date()),
+    );
+  }
+  notificarCambio();
+}
+
+/** Borra la cuenta. Los gastos que la pagaron se conservan (solo pierden el vínculo). */
+export async function eliminarRecurrente(id: number) {
+  await db.runAsync('DELETE FROM recurrentes WHERE id = ?', id);
+  notificarCambio();
+}
+
 // ---------- Respaldo ----------
 
-const TABLAS = ['categorias', 'personas', 'gastos', 'divisiones', 'ingresos', 'comercio_categoria', 'config'] as const;
+const TABLAS = [
+  'categorias',
+  'personas',
+  'recurrentes',
+  'gastos',
+  'divisiones',
+  'ingresos',
+  'comercio_categoria',
+  'config',
+] as const;
 
 export async function exportarTodo() {
   const tablas: Record<string, unknown[]> = {};

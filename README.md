@@ -11,6 +11,7 @@ App para iPhone que **registra automáticamente cada pago con Apple Pay** y te d
 - **Comentario por gasto** para saber en qué fue, por ejemplo "$5.990 · Supermercado · Lider · comida para la fiesta".
 - **Dividir cuentas:** agregas amigos a un gasto, lo repartes en partes iguales y marcas quién ya te pagó. Lo que te deben **no cuenta como gasto tuyo**.
 - **Ingresos:** trabajos esporádicos, sueldo u otros. Si recibes sueldo, la app **te recuerda registrarlo** el día de pago con una notificación local.
+- **Cuentas mensuales:** suscripciones (Netflix, iCloud, IA…) y cuentas básicas (luz, agua, internet), fijas o variables, mensuales o anuales. Muestra cuáles pagaste y cuánto falta, **avisa el día que vencen** y el pago se registra con un toque. En las cuentas variables, el monto estimado es el del último pago.
 - **Resumen mensual:** gasto real, ingresos, balance y gráfico por categoría.
 - **Respaldo:** exporta e importa todos los datos en JSON, y los gastos a CSV para Excel.
 - **Privacidad:** todo se guarda en SQLite dentro del teléfono. Sin servidor, sin cuentas y sin claves del banco.
@@ -35,12 +36,15 @@ src/
 │   ├── (tabs)/             # Resumen · Gastos · Me deben · Ingresos · Ajustes
 │   ├── gasto/[id].tsx      # Crear / editar gasto + dividir cuenta
 │   ├── ingreso/[id].tsx    # Crear / editar ingreso
+│   ├── cuentas.tsx         # Cuentas mensuales del mes: pagadas / por pagar
+│   ├── cuenta/[id].tsx     # Crear / editar cuenta mensual
 │   ├── wallet.tsx          # Entrada del atajo: lukasclaras://wallet?d=...
 │   ├── atajo.tsx           # Instrucciones para configurar el atajo
 │   └── categorias.tsx
 ├── components/ui.tsx       # Componentes visuales reutilizables
 └── lib/
     ├── db.ts               # Esquema, migraciones y consultas SQL
+    ├── cuentas.ts          # Vencimientos, estimados y avisos de cuentas mensuales
     ├── eventos.ts          # Refresco reactivo de pantallas al cambiar datos
     ├── formato.ts          # Pesos chilenos, fechas, lectura de montos de Wallet
     ├── recordatorios.ts    # Recordatorio mensual de sueldo
@@ -52,8 +56,10 @@ src/
 iOS **no permite** que una app lea las notificaciones de otras apps, como las del banco. Lo que sí permite es una automatización de **Atajos** que se dispara con cada **transacción de Wallet** (iOS 17 o superior):
 
 ```
-Transacción (Wallet) → Texto [Importe ⏎ Comercio ⏎ Tarjeta] → Codificar URL → Abrir lukasclaras://wallet?d=…
+Transacción (Wallet) → Texto [Cantidad ⏎ Comercio ⏎ Tarjeta] → Codificar URL → Abrir lukasclaras://wallet?d=…
 ```
+
+Las automatizaciones no se pueden compartir ni instalar desde un enlace, así que se arman a mano una vez. En iOS 27 la variable del monto se llama *Cantidad* (en iOS 17/18, *Importe*), y hay que desactivar "Confirmar antes de ejecutar".
 
 La app lee el monto en cualquier formato (`$5.990`, `CLP 5.990`, `5,990.00`), guarda el gasto, evita duplicados si el atajo se ejecuta dos veces y abre el formulario para categorizarlo. Las instrucciones paso a paso están dentro de la app, en **Ajustes → Configurar atajo de Wallet**.
 

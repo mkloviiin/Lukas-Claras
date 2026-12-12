@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { BotonMas, estilos, Pantalla, SelectorMes, Tarjeta, Texto } from '@/components/ui';
+import { estadoCuenta, resumenCuentas } from '@/lib/cuentas';
 import { gastosSinCategoria, resumenDelMes, totalPorCobrar } from '@/lib/db';
 import { useConsulta } from '@/lib/eventos';
 import { claveMes, clp, fechaCorta, aISO } from '@/lib/formato';
@@ -17,6 +18,7 @@ export default function Resumen() {
   const porCobrar = useConsulta(totalPorCobrar) ?? 0;
   const sueldo = useConsulta(leerConfigSueldo);
   const proximoSueldo = sueldo?.activo ? proximasFechasPago(sueldo, 1)[0] : undefined;
+  const cuentas = useConsulta(() => resumenCuentas(mes), mes);
 
   const balance = (r?.ingresos ?? 0) - (r?.neto ?? 0);
   const maximo = Math.max(1, ...(r?.porCategoria.map((x) => x.total) ?? [1]));
@@ -66,6 +68,40 @@ export default function Resumen() {
           </Tarjeta>
         </Pressable>
       ) : null}
+
+      <Pressable onPress={() => router.push('/cuentas')}>
+        <Tarjeta style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Texto style={{ fontSize: 24 }}>🧾</Texto>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Texto style={{ fontWeight: '600' }}>Cuentas del mes</Texto>
+            {!cuentas || cuentas.delMes.length === 0 ? (
+              <Texto tipo="secundario">Agrega luz, internet, suscripciones…</Texto>
+            ) : cuentas.falta === 0 && cuentas.pagadas === cuentas.delMes.length ? (
+              <Texto tipo="secundario" style={{ color: c.exito }}>
+                ¡Todas pagadas! ({clp(cuentas.pagado)})
+              </Texto>
+            ) : (
+              <>
+                <Texto tipo="secundario">
+                  {cuentas.pagadas} de {cuentas.delMes.length} pagadas · faltan ~{clp(cuentas.falta)}
+                </Texto>
+                {cuentas.proxima ? (
+                  <Texto
+                    tipo="chico"
+                    style={{
+                      color: { vencido: c.peligro, pronto: c.aviso, pagado: c.exito, normal: c.secundario }[
+                        estadoCuenta(cuentas.proxima, mes).tono
+                      ],
+                    }}>
+                    {cuentas.proxima.emoji} {cuentas.proxima.nombre}: {estadoCuenta(cuentas.proxima, mes).texto.toLowerCase()}
+                  </Texto>
+                ) : null}
+              </>
+            )}
+          </View>
+          <Texto style={{ color: c.secundario, fontSize: 22 }}>›</Texto>
+        </Tarjeta>
+      </Pressable>
 
       {porCobrar > 0 || proximoSueldo ? (
         <View style={{ flexDirection: 'row', gap: 12 }}>

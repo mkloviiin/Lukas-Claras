@@ -4,7 +4,9 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { Text, useColorScheme, View } from 'react-native';
 
+import { reprogramarCuentas } from '@/lib/cuentas';
 import { iniciarDb } from '@/lib/db';
+import { useVersionDatos } from '@/lib/eventos';
 import { reprogramarSueldo } from '@/lib/recordatorios';
 import { useTema } from '@/lib/tema';
 
@@ -39,6 +41,21 @@ function useAbrirDesdeNotificacion(listo: boolean) {
   }, [listo]);
 }
 
+/**
+ * Recalcula los avisos de vencimiento de las cuentas mensuales cada vez que cambian los datos
+ * (por ejemplo, al registrar un pago se cancela el aviso de ese mes). Espera 2 s para agrupar cambios.
+ */
+function useAvisosDeCuentas(listo: boolean) {
+  const version = useVersionDatos();
+  useEffect(() => {
+    if (!listo) return;
+    const t = setTimeout(() => {
+      reprogramarCuentas().catch((e) => console.warn('No se pudieron programar los avisos de cuentas', e));
+    }, 2000);
+    return () => clearTimeout(t);
+  }, [listo, version]);
+}
+
 export default function RootLayout() {
   const esquema = useColorScheme();
   const c = useTema();
@@ -56,6 +73,7 @@ export default function RootLayout() {
   }, []);
 
   useAbrirDesdeNotificacion(listo);
+  useAvisosDeCuentas(listo);
 
   if (error) {
     return (
@@ -74,6 +92,8 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="gasto/[id]" options={{ presentation: 'modal', title: 'Gasto' }} />
         <Stack.Screen name="ingreso/[id]" options={{ presentation: 'modal', title: 'Ingreso' }} />
+        <Stack.Screen name="cuenta/[id]" options={{ presentation: 'modal', title: 'Cuenta mensual' }} />
+        <Stack.Screen name="cuentas" options={{ title: 'Cuentas mensuales' }} />
         <Stack.Screen name="wallet" options={{ headerShown: false }} />
         <Stack.Screen name="categorias" options={{ title: 'Categorías' }} />
         <Stack.Screen name="atajo" options={{ title: 'Atajo de Wallet' }} />

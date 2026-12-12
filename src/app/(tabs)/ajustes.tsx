@@ -107,6 +107,8 @@ export default function Ajustes() {
           <Fila titulo="⚡️ Configurar atajo de Wallet" detalle="Registra cada pago con Apple Pay" onPress={() => router.push('/atajo')} derecha="›" />
           <Separador />
           <Fila titulo="🏷️ Categorías" detalle="Crear, editar o borrar" onPress={() => router.push('/categorias')} derecha="›" />
+          <Separador />
+          <Fila titulo="🧾 Cuentas mensuales" detalle="Suscripciones, luz, agua, internet…" onPress={() => router.push('/cuentas')} derecha="›" />
         </Tarjeta>
       </Seccion>
 

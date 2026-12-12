@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { Alert, Pressable, TextInput, View } from 'react-native';
 
 import { Boton, Campo, CampoMonto, Chip, estilos, Pantalla, Seccion, Tarjeta, Texto } from '@/components/ui';
+import { montoEstimado } from '@/lib/cuentas';
 import {
   divisionesDeGasto,
   eliminarGasto,
@@ -16,34 +17,45 @@ import {
   listarPersonas,
   mediosUsados,
   obtenerGasto,
+  recurrentesDelMes,
   type Categoria,
   type Division,
   type GastoDetalle,
+  type RecurrenteMes,
 } from '@/lib/db';
 import { useConsulta } from '@/lib/eventos';
-import { aISO, clp, deISO, miles } from '@/lib/formato';
+import { aISO, claveMes, clp, deISO, miles } from '@/lib/formato';
 import { useTema } from '@/lib/tema';
 
 type Datos = {
   categorias: Categoria[];
   medios: string[];
   personas: string[];
+  /** Cuentas mensuales que se pueden asociar a este gasto. */
+  cuentas: RecurrenteMes[];
   gasto: GastoDetalle | null;
   divisiones: Division[];
 };
 
 export default function PantallaGasto() {
-  const { id, wallet } = useLocalSearchParams<{ id: string; wallet?: string }>();
+  const { id, wallet, recurrente } = useLocalSearchParams<{ id: string; wallet?: string; recurrente?: string }>();
   const esNuevo = id === 'nuevo';
 
   const datos = useConsulta<Datos>(async () => {
-    const [categorias, medios, personas] = await Promise.all([listarCategorias(), mediosUsados(), listarPersonas()]);
-    if (esNuevo) return { categorias, medios, personas, gasto: null, divisiones: [] };
-    const [gasto, divisiones] = await Promise.all([obtenerGasto(Number(id)), divisionesDeGasto(Number(id))]);
-    return { categorias, medios, personas, gasto, divisiones };
+    const [categorias, medios, personas, todas] = await Promise.all([
+      listarCategorias(),
+      mediosUsados(),
+      listarPersonas(),
+      recurrentesDelMes(claveMes()),
+    ]);
+    const gasto = esNuevo ? null : await obtenerGasto(Number(id));
+    const divisiones = gasto ? await divisionesDeGasto(gasto.id) : [];
+    // Solo cuentas activas, más la que ya tenga asociada este gasto (aunque esté pausada).
+    const cuentas = todas.filter((r) => r.activo || r.id === gasto?.recurrente_id);
+    return { categorias, medios, personas, cuentas, gasto, divisiones };
   }, id);
 
-  const titulo = esNuevo ? 'Nuevo gasto' : wallet ? '💳 Nuevo pago' : 'Editar gasto';
+  const titulo = esNuevo ? (recurrente ? 'Pagar cuenta' : 'Nuevo gasto') : wallet ? '💳 Nuevo pago' : 'Editar gasto';
   return (
     <>
       <Stack.Screen options={{ title: titulo }} />
@@ -52,7 +64,7 @@ export default function PantallaGasto() {
           <Texto tipo="secundario">Este gasto ya no existe.</Texto>
         </Pantalla>
       ) : (
-        <FormGasto datos={datos} desdeWallet={!!wallet} />
+        <FormGasto datos={datos} desdeWallet={!!wallet} recurrenteInicial={recurrente ? Number(recurrente) : null} />
       )}
     </>
   );
@@ -63,15 +75,26 @@ function cerrar() {
   else router.replace('/');
 }
 
-function FormGasto({ datos, desdeWallet }: { datos: Datos; desdeWallet: boolean }) {
+function FormGasto({
+  datos,
+  desdeWallet,
+  recurrenteInicial,
+}: {
+  datos: Datos;
+  desdeWallet: boolean;
+  recurrenteInicial: number | null;
+}) {
   const c = useTema();
   const g = datos.gasto;
+  // Si se abrió con "Registrar pago" de una cuenta, completar con sus datos.
+  const cuenta = !g && recurrenteInicial ? datos.cuentas.find((r) => r.id === recurrenteInicial) : undefined;
 
-  const [monto, setMonto] = useState<number | null>(g?.monto ?? null);
-  const [categoriaId, setCategoriaId] = useState<number | null>(g?.categoria_id ?? null);
-  const [comercio, setComercio] = useState(g?.comercio ?? '');
+  const [monto, setMonto] = useState<number | null>(g?.monto ?? (cuenta ? montoEstimado(cuenta) || null : null));
+  const [categoriaId, setCategoriaId] = useState<number | null>(g?.categoria_id ?? cuenta?.categoria_id ?? null);
+  const [comercio, setComercio] = useState(g?.comercio ?? cuenta?.nombre ?? '');
   const [comentario, setComentario] = useState(g?.comentario ?? '');
-  const [medio, setMedio] = useState<string | null>(g?.medio ?? 'Santander');
+  const [medio, setMedio] = useState<string | null>(g?.medio ?? cuenta?.medio ?? 'Santander');
+  const [recurrenteId, setRecurrenteId] = useState<number | null>(g?.recurrente_id ?? cuenta?.id ?? null);
   const [fecha, setFecha] = useState(g ? deISO(g.fecha) : new Date());
   const [divisiones, setDivisiones] = useState<Division[]>(datos.divisiones);
   const [dividir, setDividir] = useState(datos.divisiones.length > 0);
@@ -112,6 +135,7 @@ function FormGasto({ datos, desdeWallet }: { datos: Datos; desdeWallet: boolean 
           comentario: comentario.trim() || null,
           categoria_id: categoriaId,
           medio,
+          recurrente_id: recurrenteId,
         },
         dividir ? divisiones : [],
       );
@@ -176,6 +200,25 @@ function FormGasto({ datos, desdeWallet }: { datos: Datos; desdeWallet: boolean 
       />
 
       <Campo etiqueta="Comercio" placeholder="Ej: Lider" value={comercio} onChangeText={setComercio} maxLength={60} />
+
+      {datos.cuentas.length > 0 ? (
+        <Seccion titulo="¿Es el pago de una cuenta mensual?">
+          <View style={estilos.chips}>
+            <Chip texto="No" activo={recurrenteId == null} onPress={() => setRecurrenteId(null)} />
+            {datos.cuentas.map((r) => (
+              <Chip
+                key={r.id}
+                texto={`${r.emoji} ${r.nombre}`}
+                activo={recurrenteId === r.id}
+                onPress={() => {
+                  setRecurrenteId(r.id);
+                  if (categoriaId == null) setCategoriaId(r.categoria_id);
+                }}
+              />
+            ))}
+          </View>
+        </Seccion>
+      ) : null}
 
       <Seccion titulo="Pagado con">
         <View style={estilos.chips}>

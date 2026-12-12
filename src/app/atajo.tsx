@@ -13,24 +13,39 @@ import { View } from 'react-native';
 import { Boton, Pantalla, Tarjeta, Texto } from '@/components/ui';
 import { useTema } from '@/lib/tema';
 
+// Pasos probados en iOS 27. Entre paréntesis, los nombres que usan versiones anteriores (iOS 17/18).
 const PASOS: { titulo: string; detalle: string }[] = [
-  { titulo: 'Abre la app Atajos', detalle: 'Ve a la pestaña “Automatización” y toca “+” (Nueva automatización).' },
   {
-    titulo: 'Elige “Transacción”',
-    detalle: 'Selecciona tus tarjetas (Santander, Falabella). Deja todas las categorías. Marca “Ejecutar inmediatamente” y toca Siguiente.',
+    titulo: 'Crea la automatización',
+    detalle: 'Abre Atajos → pestaña “Automatización” → “+” → elige “Transacción” (la del ícono de Wallet).',
   },
-  { titulo: 'Toca “Nueva automatización en blanco”', detalle: 'Ahora vas a agregar 3 acciones.' },
+  {
+    titulo: 'Configura cuándo se ejecuta',
+    detalle:
+      'En “Cuando se use” deja “Cualquier tarjeta” o elige las tuyas. Categorías y Comercios: “Cualquier…”.\nDeja “Automatización” activado y DESACTIVA “Confirmar antes de ejecutar” (si no, te pregunta cada vez). “Notificar” es opcional.',
+  },
   {
     titulo: 'Acción 1: “Texto”',
     detalle:
-      'Busca la acción Texto. Dentro escribe 3 líneas, insertando en cada una la variable “Entrada del atajo” y eligiendo su propiedad:\n  línea 1 → Importe\n  línea 2 → Comercio\n  línea 3 → Tarjeta o pase',
+      'En “Buscar” abajo, agrega la acción Texto. Toca dentro y, sobre el teclado, inserta las burbujas del pago, una por línea (Enter entre cada una):\n  línea 1 → Cantidad  (o “Importe”)\n  línea 2 → Comercio\n  línea 3 → Tarjeta  (o “Tarjeta o pase”)\nSi no ves las burbujas, toca “Seleccionar variable”.',
   },
-  { titulo: 'Acción 2: “Codificar URL”', detalle: 'Busca “Codificar URL”. Debe recibir el Texto del paso anterior.' },
+  {
+    titulo: 'Acción 2: “Codificar URL”',
+    detalle: 'Agrégala debajo. Debe decir “Codificar Texto”; si no, toca la palabra azul y elige Texto.',
+  },
   {
     titulo: 'Acción 3: “Abrir URL”',
-    detalle: 'Pega la dirección de abajo y, justo al final, inserta la variable “Texto codificado”.',
+    detalle: 'Pega la dirección de abajo y, justo al final y sin espacios, inserta la burbuja “Texto codificado” (o “URL codificada”).',
   },
-  { titulo: '¡Listo!', detalle: 'La próxima vez que pagues con el iPhone se abrirá Lukas Claras con el monto y el comercio.' },
+  {
+    titulo: 'Ponle nombre y guarda',
+    detalle: 'Arriba, toca el título (dice “Texto ⌄”) → cambia el nombre a “Lukas Claras”.',
+  },
+  {
+    titulo: 'Prueba',
+    detalle:
+      'Sin pagar: en Safari escribe lukasclaras://wallet?d=5990 y toca Ir; debe abrirse la app con $5.990.\nCon un pago real: paga algo chico con Apple Pay. La primera vez, iOS puede preguntar si Atajos puede abrir la app: toca Permitir.',
+  },
 ];
 
 export default function Atajo() {
@@ -51,7 +66,8 @@ export default function Atajo() {
     <Pantalla>
       <Texto tipo="secundario">
         iOS no deja que una app lea las notificaciones del banco, pero sí permite que la app Atajos reaccione cuando pagas con
-        Apple Pay. Configúralo una sola vez:
+        Apple Pay. Configúralo una sola vez (iOS no permite instalar automatizaciones desde un enlace, así que hay que
+        armarla a mano):
       </Texto>
 
       <Tarjeta style={{ gap: 16 }}>
