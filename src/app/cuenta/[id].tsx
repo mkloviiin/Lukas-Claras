@@ -52,6 +52,9 @@ function cerrar() {
 }
 
 function FormCuenta({ datos }: { datos: Datos }) {
+  // React Compiler convertía `r?.mes` en `r.mes` al memorizar, y con una cuenta nueva (r = null)
+  // la pantalla fallaba con "Cannot read property 'mes' of null". Se excluye este componente.
+  'use no memo';
   const c = useTema();
   const r = datos.cuenta;
   const [nombre, setNombre] = useState(r?.nombre ?? '');
