@@ -1,0 +1,91 @@
+# Compila la app para iPhone en un Mac de GitHub (gratis en repos públicos) y genera un
+# .ipa SIN FIRMAR. Ese .ipa se instala con AltStore o SideStore, que lo firman con tu
+# Apple ID gratuito. No se necesita Mac ni cuenta de desarrollador pagada.
+#
+# Cómo usarlo:
+#   - Manual: pestaña "Actions" → "Compilar IPA (iOS)" → "Run workflow". El .ipa queda en "Artifacts".
+#   - Con versión: `git tag v1.0.0 && git push origin v1.0.0` → se crea un Release con el .ipa
+#     descargable directo desde el iPhone.
+
+name: Compilar IPA (iOS)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Usar la versión más nueva de Xcode disponible
+        run: |
+          XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Generar proyecto nativo (expo prebuild)
+        run: npx expo prebuild --platform ios --clean
+        env:
+          CI: 1
+
+      - name: Quitar capacidades que un Apple ID gratuito no puede firmar
+        run: |
+          # Las notificaciones locales funcionan sin esto; solo las push remotas lo necesitan.
+          find ios -name "*.entitlements" -print -exec /usr/libexec/PlistBuddy -c "Delete :aps-environment" {} \; || true
+
+      - name: Compilar (Release, sin firma)
+        run: |
+          WS=$(ls -d ios/*.xcworkspace | head -1)
+          SCHEME=$(basename "$WS" .xcworkspace)
+          echo "Workspace: $WS  Scheme: $SCHEME"
+          xcodebuild \
+            -workspace "$WS" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            -quiet build
+
+      - name: Empaquetar .ipa
+        run: |
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1)
+          echo "App: $APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry MisGastos.ipa Payload
+          ls -lh MisGastos.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MisGastos-ipa
+          path: MisGastos.ipa
+          retention-days: 30
+
+      - name: Publicar Release (solo con tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: MisGastos.ipa
+          body: |
+            IPA sin firmar. Descárgalo desde el iPhone y ábrelo con AltStore o SideStore.

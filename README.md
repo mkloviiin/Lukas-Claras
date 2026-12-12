@@ -1,56 +1,80 @@
-# Welcome to your Expo app 👋
+# 💸 Mis Gastos
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App para iPhone que **registra automáticamente cada pago con Apple Pay** y te deja categorizarlo con un toque. También lleva tus ingresos y lo que te deben tus amigos cuando divides una cuenta.
 
-## Get started
+La hice porque las apps que hacen esto cobran suscripción, y las de registro manual no me sirven porque se me olvida anotar 😅.
 
-1. Install dependencies
+## ✨ Funcionalidades
 
-   ```bash
-   npm install
-   ```
+- **Registro automático con Wallet:** una automatización de Atajos de iOS abre la app cada vez que pagas con Apple Pay, con el monto, el comercio y la tarjeta. El gasto se guarda de inmediato.
+- **Categorización rápida:** se elige la categoría con un toque. La app **recuerda la categoría de cada comercio** y la sugiere la próxima vez.
+- **Comentario por gasto** para saber en qué fue, por ejemplo "$5.990 · Supermercado · Lider · comida para la fiesta".
+- **Dividir cuentas:** agregas amigos a un gasto, lo repartes en partes iguales y marcas quién ya te pagó. Lo que te deben **no cuenta como gasto tuyo**.
+- **Ingresos:** trabajos esporádicos, sueldo u otros. Si recibes sueldo, la app **te recuerda registrarlo** el día de pago con una notificación local.
+- **Resumen mensual:** gasto real, ingresos, balance y gráfico por categoría.
+- **Respaldo:** exporta e importa todos los datos en JSON, y los gastos a CSV para Excel.
+- **Privacidad:** todo se guarda en SQLite dentro del teléfono. Sin servidor, sin cuentas y sin claves del banco.
+- Modo claro y oscuro.
 
-2. Start the app
+## 🧱 Stack
 
-   ```bash
-   npx expo start
-   ```
+| | |
+|---|---|
+| Framework | [Expo](https://expo.dev) SDK 58 · React Native · TypeScript |
+| Navegación | Expo Router, con pestañas nativas de iOS |
+| Datos | `expo-sqlite`, con migraciones versionadas (`PRAGMA user_version`) |
+| Notificaciones | `expo-notifications` (locales, sin push) |
+| Build | GitHub Actions en macOS: genera un `.ipa` sin firmar |
+| Instalación | AltStore / SideStore con Apple ID gratuito (sin App Store) |
 
-In the output, you'll find options to open the app in a
+## 🗂️ Estructura
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+src/
+├── app/                    # Pantallas (Expo Router: cada archivo es una ruta)
+│   ├── (tabs)/             # Resumen · Gastos · Me deben · Ingresos · Ajustes
+│   ├── gasto/[id].tsx      # Crear / editar gasto + dividir cuenta
+│   ├── ingreso/[id].tsx    # Crear / editar ingreso
+│   ├── wallet.tsx          # Entrada del atajo: misgastos://wallet?d=...
+│   ├── atajo.tsx           # Instrucciones para configurar el atajo
+│   └── categorias.tsx
+├── components/ui.tsx       # Componentes visuales reutilizables
+└── lib/
+    ├── db.ts               # Esquema, migraciones y consultas SQL
+    ├── eventos.ts          # Refresco reactivo de pantallas al cambiar datos
+    ├── formato.ts          # Pesos chilenos, fechas, lectura de montos de Wallet
+    ├── recordatorios.ts    # Recordatorio mensual de sueldo
+    └── respaldo.ts         # Exportar / importar
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## ⚙️ ¿Cómo funciona la captura automática?
 
-### Other setup steps
+iOS **no permite** que una app lea las notificaciones de otras apps, como las del banco. Lo que sí permite es una automatización de **Atajos** que se dispara con cada **transacción de Wallet** (iOS 17 o superior):
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```
+Transacción (Wallet) → Texto [Importe ⏎ Comercio ⏎ Tarjeta] → Codificar URL → Abrir misgastos://wallet?d=…
+```
 
-## Learn more
+La app lee el monto en cualquier formato (`$5.990`, `CLP 5.990`, `5,990.00`), guarda el gasto, evita duplicados si el atajo se ejecuta dos veces y abre el formulario para categorizarlo. Las instrucciones paso a paso están dentro de la app, en **Ajustes → Configurar atajo de Wallet**.
 
-To learn more about developing your project with Expo, look at the following resources:
+## 🚀 Desarrollo
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Requisitos: Node.js LTS y la app **Expo Go** en el iPhone. No se necesita Mac.
 
-## Join the community
+```bash
+npm install
+npx expo start        # escanea el QR con la cámara del iPhone
+npm run lint
+npm run typecheck
+```
 
-Join our community of developers creating universal apps.
+## 📲 Instalación en el iPhone sin App Store
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+1. Ejecuta el workflow **Compilar IPA (iOS)**: pestaña *Actions → Run workflow*, o crea un tag `v*` para que se publique en *Releases*.
+2. Descarga `MisGastos.ipa` en el iPhone.
+3. Ábrelo con **AltStore** o **SideStore**, que firman la app con tu Apple ID gratuito.
+4. La firma gratuita dura 7 días. AltStore la renueva sola si el PC con AltServer está en la misma red Wi-Fi. **Los datos no se pierden al renovar.**
+
+## 📄 Licencia
+
+MIT
