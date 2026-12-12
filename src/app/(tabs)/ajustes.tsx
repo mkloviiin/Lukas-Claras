@@ -108,6 +108,8 @@ export default function Ajustes() {
           <Separador />
           <Fila titulo="🏷️ Categorías" detalle="Crear, editar o borrar" onPress={() => router.push('/categorias')} derecha="›" />
           <Separador />
+          <Fila titulo="💳 Tarjetas y medios de pago" detalle="Agregar, renombrar u ocultar" onPress={() => router.push('/medios')} derecha="›" />
+          <Separador />
           <Fila titulo="🧾 Cuentas mensuales" detalle="Suscripciones, luz, agua, internet…" onPress={() => router.push('/cuentas')} derecha="›" />
         </Tarjeta>
       </Seccion>

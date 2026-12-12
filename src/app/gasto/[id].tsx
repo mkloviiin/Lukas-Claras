@@ -10,6 +10,7 @@ import { Alert, Pressable, TextInput, View } from 'react-native';
 import { Boton, Campo, CampoMonto, Chip, estilos, Pantalla, Seccion, Tarjeta, Texto } from '@/components/ui';
 import { montoEstimado } from '@/lib/cuentas';
 import {
+  crearMedio,
   divisionesDeGasto,
   eliminarGasto,
   guardarGasto,
@@ -222,9 +223,17 @@ function FormGasto({
 
       <Seccion titulo="Pagado con">
         <View style={estilos.chips}>
-          {datos.medios.map((m) => (
+          {(medio && !datos.medios.includes(medio) ? [...datos.medios, medio] : datos.medios).map((m) => (
             <Chip key={m} texto={m} activo={medio === m} onPress={() => setMedio(m)} />
           ))}
+          <Chip
+            texto="+ Nueva"
+            onPress={() =>
+              Alert.prompt('Nueva tarjeta o medio de pago', 'Ej: BCI, Mach, Tenpo, Ripley', async (nombre) => {
+                if (nombre?.trim()) setMedio(await crearMedio(nombre));
+              })
+            }
+          />
         </View>
       </Seccion>
 

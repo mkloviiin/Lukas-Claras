@@ -9,6 +9,7 @@
  *  - ingresos            trabajos, sueldo, otros
  *  - comercio_categoria  recuerda la categoría que usaste para cada comercio
  *  - recurrentes         cuentas mensuales: suscripciones, luz, agua, internet...
+ *  - medios              tarjetas y medios de pago (y cómo se llaman en Wallet)
  *  - config              ajustes clave/valor (sueldo, etc.)
  */
 import * as SQLite from 'expo-sqlite';
@@ -155,6 +156,25 @@ const MIGRACIONES: string[] = [
   );
   ALTER TABLE gastos ADD COLUMN recurrente_id INTEGER REFERENCES recurrentes(id) ON DELETE SET NULL;
   CREATE INDEX idx_gastos_recurrente ON gastos(recurrente_id);
+  `,
+  // v3: tarjetas y medios de pago editables. Los gastos siguen guardando el nombre del medio como texto.
+  // "alias" son los nombres con que la tarjeta aparece en Wallet, separados por coma.
+  `
+  CREATE TABLE medios (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    emoji TEXT NOT NULL DEFAULT '💳',
+    alias TEXT,
+    orden INTEGER NOT NULL DEFAULT 0,
+    activo INTEGER NOT NULL DEFAULT 1
+  );
+  INSERT INTO medios (nombre, emoji, alias, orden) VALUES
+    ('Santander', '💳', 'santander', 1),
+    ('Falabella', '💳', 'falabella, cmr', 2),
+    ('Efectivo', '💵', NULL, 3),
+    ('Otra', '💳', NULL, 1000);
+  INSERT OR IGNORE INTO medios (nombre, emoji, alias, orden)
+    SELECT medio, '💳', medio, 10 FROM gastos WHERE medio IS NOT NULL AND trim(medio) != '' GROUP BY medio;
   `,
 ];
 
@@ -303,13 +323,75 @@ export async function registrarDesdeWallet(monto: number, comercio: string | nul
   return r.lastInsertRowId;
 }
 
-/** Medios de pago usados, para ofrecerlos como opciones. */
+// ---------- Tarjetas y medios de pago ----------
+
+export type Medio = { id: number; nombre: string; emoji: string; alias: string | null; orden: number; activo: number };
+
+/** Los "Otra" y similares van al final (orden >= 1000); las tarjetas nuevas se agregan antes. */
+const ORDEN_NUEVO = '(SELECT IFNULL(MAX(orden), 0) + 1 FROM medios WHERE orden < 1000)';
+
+export function listarMedios() {
+  return db.getAllAsync<Medio>('SELECT * FROM medios ORDER BY activo DESC, orden, nombre');
+}
+
+/** Nombres de los medios activos, para ofrecerlos como opciones en los formularios. */
 export async function mediosUsados(): Promise<string[]> {
-  const filas = await db.getAllAsync<{ medio: string }>(
-    `SELECT medio FROM gastos WHERE medio IS NOT NULL AND medio != '' GROUP BY medio ORDER BY COUNT(*) DESC`,
-  );
-  const base = ['Santander', 'Falabella', 'Efectivo'];
-  return [...base, ...filas.map((f) => f.medio).filter((m) => !base.includes(m))];
+  const filas = await db.getAllAsync<{ nombre: string }>('SELECT nombre FROM medios WHERE activo = 1 ORDER BY orden, nombre');
+  return filas.map((f) => f.nombre);
+}
+
+/** Crea un medio de pago rápido (desde el formulario de gasto). Devuelve el nombre guardado. */
+export async function crearMedio(nombre: string): Promise<string> {
+  const n = nombre.trim();
+  await db.runAsync(`INSERT OR IGNORE INTO medios (nombre, emoji, alias, orden) VALUES (?, '💳', NULL, ${ORDEN_NUEVO})`, n);
+  await db.runAsync('UPDATE medios SET activo = 1 WHERE nombre = ?', n);
+  notificarCambio();
+  return n;
+}
+
+/** Crea o edita un medio. Si cambia el nombre, se actualizan los gastos y cuentas que lo usaban. */
+export async function guardarMedio(m: { id?: number; nombre: string; emoji: string; alias: string | null; activo: number }) {
+  await db.withTransactionAsync(async () => {
+    if (m.id) {
+      const anterior = await db.getFirstAsync<{ nombre: string }>('SELECT nombre FROM medios WHERE id = ?', m.id);
+      await db.runAsync('UPDATE medios SET nombre = ?, emoji = ?, alias = ?, activo = ? WHERE id = ?', m.nombre, m.emoji, m.alias, m.activo, m.id);
+      if (anterior && anterior.nombre !== m.nombre) {
+        await db.runAsync('UPDATE gastos SET medio = ? WHERE medio = ?', m.nombre, anterior.nombre);
+        await db.runAsync('UPDATE recurrentes SET medio = ? WHERE medio = ?', m.nombre, anterior.nombre);
+      }
+    } else {
+      await db.runAsync(
+        `INSERT INTO medios (nombre, emoji, alias, orden, activo) VALUES (?, ?, ?, ${ORDEN_NUEVO}, ?)`,
+        m.nombre, m.emoji, m.alias, m.activo,
+      );
+    }
+  });
+  notificarCambio();
+}
+
+/** Borra el medio de la lista. Los gastos antiguos conservan el nombre como texto. */
+export async function eliminarMedio(id: number) {
+  await db.runAsync('DELETE FROM medios WHERE id = ?', id);
+  notificarCambio();
+}
+
+/**
+ * Traduce el nombre de la tarjeta que entrega Wallet ("Santander LATAM Visa", "CMR Mastercard")
+ * a uno de tus medios de pago, buscando su nombre o sus alias dentro del texto.
+ * Si la tarjeta es nueva, se agrega a la lista con su nombre de Wallet (luego puedes renombrarla).
+ */
+export async function medioParaTarjeta(tarjeta: string | null | undefined): Promise<string | null> {
+  const original = tarjeta?.trim();
+  if (!original) return null;
+  const texto = normalizarComercio(original);
+  const medios = await db.getAllAsync<Medio>('SELECT * FROM medios ORDER BY orden');
+  for (const m of medios) {
+    const claves = [m.nombre, ...(m.alias ?? '').split(',')].map(normalizarComercio).filter((k) => k.length >= 2);
+    if (claves.some((k) => texto.includes(k))) return m.nombre;
+  }
+  await db.runAsync(`INSERT OR IGNORE INTO medios (nombre, emoji, alias, orden) VALUES (?, '💳', ?, ${ORDEN_NUEVO})`, original, original);
+  notificarCambio();
+  return original;
 }
 
 // ---------- Resumen ----------
@@ -535,6 +617,7 @@ const TABLAS = [
   'divisiones',
   'ingresos',
   'comercio_categoria',
+  'medios',
   'config',
 ] as const;
 

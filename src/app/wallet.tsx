@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { Boton, Texto } from '@/components/ui';
-import { registrarDesdeWallet } from '@/lib/db';
+import { medioParaTarjeta, registrarDesdeWallet } from '@/lib/db';
 import { leerPagoWallet } from '@/lib/formato';
 import { useTema } from '@/lib/tema';
 
@@ -28,13 +28,14 @@ export default function Wallet() {
   useEffect(() => {
     if (procesado.current) return;
     procesado.current = true;
-    const { monto, comercio, medio } = leerPagoWallet(params);
+    const { monto, comercio, tarjeta } = leerPagoWallet(params);
     if (!monto) {
       // Sin monto legible: abrir el formulario vacío con lo que se pudo leer.
       router.replace({ pathname: '/gasto/[id]', params: { id: 'nuevo' } });
       return;
     }
-    registrarDesdeWallet(monto, comercio, medio)
+    medioParaTarjeta(tarjeta)
+      .then((medio) => registrarDesdeWallet(monto, comercio, medio))
       .then((id) => router.replace({ pathname: '/gasto/[id]', params: { id: String(id), wallet: '1' } }))
       .catch((e) => setError(String(e)));
   }, [params]);

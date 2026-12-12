@@ -100,23 +100,16 @@ export function normalizarComercio(comercio: string): string {
   return comercio.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
 }
 
-/** Convierte el nombre de la tarjeta de Wallet en un medio de pago corto. */
-export function medioDesdeTarjeta(tarjeta: string | null | undefined): string | null {
-  if (!tarjeta?.trim()) return null;
-  if (/santander/i.test(tarjeta)) return 'Santander';
-  if (/falabella|cmr/i.test(tarjeta)) return 'Falabella';
-  return tarjeta.trim();
-}
-
 /**
  * Lee los parámetros que envía el Atajo de Wallet.
- * Formato principal: ?d=<Importe>\n<Comercio>\n<Tarjeta> (un solo texto codificado).
+ * Formato principal: ?d=<Cantidad>\n<Comercio>\n<Tarjeta> (un solo texto codificado).
  * También acepta ?monto=...&comercio=...&tarjeta=...
+ * La tarjeta se devuelve tal cual; medioParaTarjeta() (db.ts) la traduce a uno de tus medios de pago.
  */
 export function leerPagoWallet(p: { d?: string; monto?: string; comercio?: string; tarjeta?: string }) {
   if (p.d) {
     const [monto, comercio, tarjeta] = p.d.split(/\r?\n|\|/).map((s) => s.trim());
-    return { monto: leerMonto(monto), comercio: comercio || null, medio: medioDesdeTarjeta(tarjeta) };
+    return { monto: leerMonto(monto), comercio: comercio || null, tarjeta: tarjeta || null };
   }
-  return { monto: leerMonto(p.monto), comercio: p.comercio?.trim() || null, medio: medioDesdeTarjeta(p.tarjeta) };
+  return { monto: leerMonto(p.monto), comercio: p.comercio?.trim() || null, tarjeta: p.tarjeta?.trim() || null };
 }

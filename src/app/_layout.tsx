@@ -96,6 +96,7 @@ export default function RootLayout() {
         <Stack.Screen name="cuentas" options={{ title: 'Cuentas mensuales' }} />
         <Stack.Screen name="wallet" options={{ headerShown: false }} />
         <Stack.Screen name="categorias" options={{ title: 'Categorías' }} />
+        <Stack.Screen name="medios" options={{ title: 'Tarjetas y medios de pago' }} />
         <Stack.Screen name="atajo" options={{ title: 'Atajo de Wallet' }} />
       </Stack>
     </ThemeProvider>

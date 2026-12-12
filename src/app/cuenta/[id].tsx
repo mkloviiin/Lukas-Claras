@@ -193,7 +193,7 @@ function FormCuenta({ datos }: { datos: Datos }) {
 
       <Seccion titulo="Se paga con (opcional)">
         <View style={estilos.chips}>
-          {datos.medios.map((m) => (
+          {(medio && !datos.medios.includes(medio) ? [...datos.medios, medio] : datos.medios).map((m) => (
             <Chip key={m} texto={m} activo={medio === m} onPress={() => setMedio(medio === m ? null : m)} />
           ))}
         </View>

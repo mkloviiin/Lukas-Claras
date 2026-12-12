@@ -12,6 +12,7 @@ App para iPhone que **registra automáticamente cada pago con Apple Pay** y te d
 - **Dividir cuentas:** agregas amigos a un gasto, lo repartes en partes iguales y marcas quién ya te pagó. Lo que te deben **no cuenta como gasto tuyo**.
 - **Ingresos:** trabajos esporádicos, sueldo u otros. Si recibes sueldo, la app **te recuerda registrarlo** el día de pago con una notificación local.
 - **Cuentas mensuales:** suscripciones (Netflix, iCloud, IA…) y cuentas básicas (luz, agua, internet), fijas o variables, mensuales o anuales. Muestra cuáles pagaste y cuánto falta, **avisa el día que vencen** y el pago se registra con un toque. En las cuentas variables, el monto estimado es el del último pago.
+- **Tarjetas y medios de pago editables:** se pueden agregar, renombrar u ocultar. Cada tarjeta recuerda cómo se llama en Wallet; si pagas con una tarjeta nueva, se agrega sola.
 - **Resumen mensual:** gasto real, ingresos, balance y gráfico por categoría.
 - **Respaldo:** exporta e importa todos los datos en JSON, y los gastos a CSV para Excel.
 - **Privacidad:** todo se guarda en SQLite dentro del teléfono. Sin servidor, sin cuentas y sin claves del banco.
@@ -40,6 +41,7 @@ src/
 │   ├── cuenta/[id].tsx     # Crear / editar cuenta mensual
 │   ├── wallet.tsx          # Entrada del atajo: lukasclaras://wallet?d=...
 │   ├── atajo.tsx           # Instrucciones para configurar el atajo
+│   ├── medios.tsx          # Tarjetas y medios de pago
 │   └── categorias.tsx
 ├── components/ui.tsx       # Componentes visuales reutilizables
 └── lib/
