@@ -1,4 +1,6 @@
-# 💸 Mis Gastos
+# 💵 Lucas Claras
+
+> *Lucas claras, amistades largas.* 🇨🇱
 
 App para iPhone que **registra automáticamente cada pago con Apple Pay** y te deja categorizarlo con un toque. También lleva tus ingresos y lo que te deben tus amigos cuando divides una cuenta.
 
@@ -35,7 +37,7 @@ src/
 │   ├── (tabs)/             # Resumen · Gastos · Me deben · Ingresos · Ajustes
 │   ├── gasto/[id].tsx      # Crear / editar gasto + dividir cuenta
 │   ├── ingreso/[id].tsx    # Crear / editar ingreso
-│   ├── wallet.tsx          # Entrada del atajo: misgastos://wallet?d=...
+│   ├── wallet.tsx          # Entrada del atajo: lucasclaras://wallet?d=...
 │   ├── atajo.tsx           # Instrucciones para configurar el atajo
 │   └── categorias.tsx
 ├── components/ui.tsx       # Componentes visuales reutilizables
@@ -52,7 +54,7 @@ src/
 iOS **no permite** que una app lea las notificaciones de otras apps, como las del banco. Lo que sí permite es una automatización de **Atajos** que se dispara con cada **transacción de Wallet** (iOS 17 o superior):
 
 ```
-Transacción (Wallet) → Texto [Importe ⏎ Comercio ⏎ Tarjeta] → Codificar URL → Abrir misgastos://wallet?d=…
+Transacción (Wallet) → Texto [Importe ⏎ Comercio ⏎ Tarjeta] → Codificar URL → Abrir lucasclaras://wallet?d=…
 ```
 
 La app lee el monto en cualquier formato (`$5.990`, `CLP 5.990`, `5,990.00`), guarda el gasto, evita duplicados si el atajo se ejecuta dos veces y abre el formulario para categorizarlo. Las instrucciones paso a paso están dentro de la app, en **Ajustes → Configurar atajo de Wallet**.
@@ -71,7 +73,7 @@ npm run typecheck
 ## 📲 Instalación en el iPhone sin App Store
 
 1. Ejecuta el workflow **Compilar IPA (iOS)**: pestaña *Actions → Run workflow*, o crea un tag `v*` para que se publique en *Releases*.
-2. Descarga `MisGastos.ipa` en el iPhone.
+2. Descarga `LucasClaras.ipa` en el iPhone.
 3. Ábrelo con **AltStore** o **SideStore**, que firman la app con tu Apple ID gratuito.
 4. La firma gratuita dura 7 días. AltStore la renueva sola si el PC con AltServer está en la misma red Wi-Fi. **Los datos no se pierden al renovar.**
 

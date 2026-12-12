@@ -2,7 +2,7 @@
  * Instrucciones para crear la automatización de Atajos que registra cada pago con Wallet.
  * La URL base cambia según dónde corre la app:
  *  - Expo Go (desarrollo):  exp://192.168.x.x:8081/--/wallet
- *  - App instalada:         misgastos://wallet
+ *  - App instalada:         lucasclaras://wallet
  */
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
@@ -30,7 +30,7 @@ const PASOS: { titulo: string; detalle: string }[] = [
     titulo: 'Acción 3: “Abrir URL”',
     detalle: 'Pega la dirección de abajo y, justo al final, inserta la variable “Texto codificado”.',
   },
-  { titulo: '¡Listo!', detalle: 'La próxima vez que pagues con el iPhone se abrirá Mis Gastos con el monto y el comercio.' },
+  { titulo: '¡Listo!', detalle: 'La próxima vez que pagues con el iPhone se abrirá Lucas Claras con el monto y el comercio.' },
 ];
 
 export default function Atajo() {
@@ -85,7 +85,7 @@ export default function Atajo() {
         {esExpoGo ? (
           <Texto tipo="chico" style={{ color: c.aviso }}>
             Estás en Expo Go: esta dirección solo sirve mientras el PC tenga el servidor encendido. Cuando instales la app de
-            verdad, cambia la dirección del atajo por misgastos://wallet?d=
+            verdad, cambia la dirección del atajo por lucasclaras://wallet?d=
           </Texto>
         ) : null}
       </Tarjeta>

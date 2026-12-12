@@ -34,7 +34,7 @@ function FormSueldo({ inicial }: { inicial: ConfigSueldoGuardada }) {
     const m = /^(\d{1,2}):(\d{2})$/.exec(hora.trim());
     if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return Alert.alert('Hora inválida', 'Usa el formato 10:00.');
     if (activo && !(await pedirPermiso())) {
-      Alert.alert('Sin permiso', 'Activa las notificaciones para Mis Gastos en Ajustes de iOS para recibir el recordatorio.');
+      Alert.alert('Sin permiso', 'Activa las notificaciones para Lucas Claras en Ajustes de iOS para recibir el recordatorio.');
     }
     await guardarConfig('sueldo_activo', activo ? '1' : '0');
     await guardarConfig('sueldo_dia', String(d));
@@ -126,7 +126,7 @@ export default function Ajustes() {
       </Seccion>
 
       <Texto tipo="chico" style={{ textAlign: 'center', color: c.secundario }}>
-        Mis Gastos v{Constants.expoConfig?.version ?? '1.0.0'} · tus datos solo viven en este teléfono
+        Lucas Claras v{Constants.expoConfig?.version ?? '1.0.0'} · tus datos solo viven en este teléfono
       </Texto>
     </Pantalla>
   );

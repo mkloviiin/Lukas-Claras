@@ -1,7 +1,7 @@
 /**
  * Punto de entrada del Atajo de Wallet.
  *
- * El atajo abre:  misgastos://wallet?d=<texto codificado>
+ * El atajo abre:  lucasclaras://wallet?d=<texto codificado>
  * donde el texto tiene 3 líneas: Importe, Comercio y Tarjeta.
  * También acepta ?monto=...&comercio=...&tarjeta=... por separado.
  *
